@@ -20,6 +20,26 @@ Con Trend Lens el usuario puede:
 
 ---
 
+## Requirements
+- MySQL 8.3.0 (check with: SELECT VERSION();)
+- Node.js 16.14.2 (check with: node -v)
+
+## Setup Steps
+1. Download & unzip: Database (4MB22023630829BD), Backend (4MB22023630829BE), Frontend (4MB22023630829FE).
+2. Database: open MySQL console, copy & paste the SQL script from 4MB22023630829BD, keep the console open while running the app.
+3. Backend: go to folder 4MB22023630829BE, run npm install, then run node ./Aplicacion.js.
+4. Frontend: go to folder 4MB22023630829FE, run npm install, then run npm start.
+5. Access the app at http://localhost:5500/ in your browser.
+
+## Quick Checklist ✅
+- [ ] MySQL 8.3.0 installed & running
+- [ ] Node.js 16.14.2 installed
+- [ ] DB script loaded in MySQL console (left open)
+- [ ] npm install executed in both BE & FE
+- [ ] Backend started with node ./Aplicacion.js
+- [ ] Frontend started with npm start
+- [ ] App running at http://localhost:5500/
+
 ## Tecnologías principales
 
 - **JavaScript Full-Stack** (Node.js + Frontend)
@@ -115,6 +135,7 @@ graph TD
   B --> D[Yahoo Finance API]
   B --> E[Open Payments API]
   B --> F[Base de Datos - MySQL]
+
 
 
 
