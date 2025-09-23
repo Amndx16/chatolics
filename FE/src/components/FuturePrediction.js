@@ -1,49 +1,34 @@
-import React, { useState, useContext } from "react";
+import React, { useState, useContext, useEffect } from "react";
 import { Container, Row, Col, Button, Form } from "react-bootstrap";
 import { Line } from "react-chartjs-2";
+import {
+  Chart as ChartJS,
+  Title,
+  Tooltip,
+  Legend,
+  LineElement,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+} from "chart.js";
 import Header from "./Header";
 import { StateContext } from "./StateContext";
 import * as tf from "@tensorflow/tfjs";
+
+// Registrar los componentes necesarios para Chart.js
+ChartJS.register(Title, Tooltip, Legend, LineElement, CategoryScale, LinearScale, PointElement);
 
 const FuturePrediction = () => {
   const { trainedModel, data, modelParams } = useContext(StateContext);
   const { futurePredictions, setFuturePredictions } = useContext(StateContext);
   const { futureChartData, setFutureChartData } = useContext(StateContext);
 
-  const [futureSteps, setFutureSteps] = useState(2);
-  const [paid, setPaid] = useState(false);
+  const [futureSteps, setFutureSteps] = useState(2); // Pasos futuros
 
-  // Maneja el pago simulado
-  const handlePay = async () => {
-    try {
-      const res = await fetch("http://localhost:9999/api/pay", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-      });
-      const result = await res.json();
-
-      if (result.link) {
-        console.log("🔗 Link de autorización:", result.link);
-        window.open(result.link, "_blank"); // abre en nueva pestaña
-
-        // Simulación: confirmación tras 10s
-        setTimeout(() => {
-          alert("✅ Pago confirmado");
-          setPaid(true); // desbloquea predicción
-        }, 10000);
-      }
-    } catch (err) {
-      console.error("Error en pago:", err);
-      alert("Error en pago, pero lo forzamos como confirmado");
-      setPaid(true);
-    }
+  const denormalize = (normalizedValue, min, max) => {
+    return normalizedValue * (max - min) + min;
   };
 
-  // Denormalización de valores
-  const denormalize = (normalizedValue, min, max) =>
-    normalizedValue * (max - min) + min;
-
-  // Generar predicción
   const predictFuture = async () => {
     if (!trainedModel) {
       alert("No hay un modelo entrenado disponible.");
@@ -55,34 +40,42 @@ const FuturePrediction = () => {
     }
 
     const { normalizedData, min, max } = data;
-    let inputSequence = normalizedData
-      .slice(-modelParams.windowSize)
-      .map((d) => d.normalizedPrice);
 
+    const windowSize = modelParams.windowSize;
+    if (normalizedData.length < windowSize) {
+      alert(`No hay suficientes datos para la ventana de tamaño ${windowSize}`);
+      return;
+    }
+
+    let inputSequence = normalizedData.slice(-modelParams.windowSize).map((d) => d.normalizedPrice); // Última ventana
+
+    console.log("Input sequence:", inputSequence);
+    console.log("Input sequence shape:", inputSequence.length);
+
+    // Renombré la variable local para evitar el conflicto
     const newFuturePredictions = [];
     for (let i = 0; i < futureSteps; i++) {
-      const inputTensor = tf.tensor3d(inputSequence, [
-        1,
-        modelParams.windowSize,
-        1,
-      ]);
+      const inputTensor = tf.tensor3d(inputSequence, [1, modelParams.windowSize, 1]);
       const prediction = trainedModel.predict(inputTensor);
-      const predictedValue = prediction.dataSync()[0];
+      const predictedValue = prediction.dataSync()[0]; // Valor normalizado
       newFuturePredictions.push(predictedValue);
+
+      // Actualizar la secuencia de entrada
       inputSequence = [...inputSequence.slice(1), predictedValue];
     }
 
-    const denormalizedPredictions = newFuturePredictions.map((pred) =>
-      denormalize(pred, min, max)
-    );
+    // Denormalizar las predicciones
+    const denormalizedPredictions = newFuturePredictions.map((pred) => denormalize(pred, min, max));
 
+    // Generar fechas futuras
     const lastDate = new Date(data.rawData[data.rawData.length - 1].date);
     const futureDates = Array.from({ length: futureSteps }, (_, i) => {
       const date = new Date(lastDate);
-      date.setDate(date.getDate() + i + 1);
+      date.setDate(date.getDate() + i + 1); // Incrementar días
       return date.toISOString().split("T")[0];
     });
 
+    // Actualizar gráfica
     const chartDataLocal = {
       labels: futureDates,
       datasets: [
@@ -95,6 +88,7 @@ const FuturePrediction = () => {
       ],
     };
 
+    // Actualizar el estado global con las predicciones denormalizadas
     setFuturePredictions(denormalizedPredictions);
     setFutureChartData(chartDataLocal);
   };
@@ -116,23 +110,11 @@ const FuturePrediction = () => {
                 type="number"
                 value={futureSteps}
                 onChange={(e) => setFutureSteps(Number(e.target.value))}
-                disabled={!paid} // 🔒 bloqueado si no pagó
               />
             </Form.Group>
           </Col>
-          <Col md={6} className="d-flex align-items-center gap-2">
-            <Button
-              variant="danger"
-              onClick={handlePay}
-              className="future-prediction-button"
-            >
-              💳 Pagar
-            </Button>
-            <Button
-              variant="primary"
-              onClick={predictFuture}
-              disabled={!paid} // 🔒 solo habilitado tras pago
-            >
+          <Col md={6} className="d-flex align-items-center">
+            <Button variant="primary future-prediction-button" onClick={predictFuture}>
               Predecir
             </Button>
           </Col>
