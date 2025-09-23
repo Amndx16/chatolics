@@ -25,10 +25,10 @@ Con Trend Lens el usuario puede:
 - Node.js 16.14.2 (check with: node -v)
 
 ## Setup Steps
-1. Download & unzip: Database (4MB22023630829BD), Backend (4MB22023630829BE), Frontend (4MB22023630829FE).
-2. Database: open MySQL console, copy & paste the SQL script from 4MB22023630829BD, keep the console open while running the app.
-3. Backend: go to folder 4MB22023630829BE, run npm install, then run node ./Aplicacion.js.
-4. Frontend: go to folder 4MB22023630829FE, run npm install, then run npm start.
+1. Download & unzip: Database (BD), Backend (BE), Frontend (FE).
+2. Database: open MySQL console, copy & paste the SQL script from BD, keep the console open while running the app.
+3. Backend: go to folder BE, run npm install, then run node ./Aplicacion.js.
+4. Frontend: go to folder FE, run npm install, then run npm start.
 5. Access the app at http://localhost:5500/ in your browser.
 
 ## Quick Checklist ✅
@@ -128,13 +128,149 @@ Plataforma web donde el usuario:
 
 ### Diagrama de arquitectura
 
+# Trend Lens
+
+## What is Trend Lens?
+
+**Trend Lens** is a web trading platform that combines:
+
+- **Artificial Intelligence (TensorFlow.js)** to predict stock market trends.  
+- **Yahoo Finance API** to retrieve historical data (365 days) and real-time prices.  
+- **Open Payments (Interledger API)** to fund and settle buy/sell orders quickly, securely, and interoperably.  
+- **TailwindCSS** for a modern, responsive, and clean design.  
+
+With Trend Lens, the user can:  
+1. Create an account and connect their **Open Payments wallet**.  
+2. Search for a stock/token **ticker**.  
+3. View **365 days of historical data**.  
+4. Receive a **prediction and recommendation (buy/sell/hold)**.  
+5. Check the **real-time price**.  
+6. Execute **buy/sell orders**, directly charged to their wallet.  
+7. Manage their **portfolio** with positions, history, and performance.  
+
+---
+
+## Requirements
+- MySQL 8.3.0 (check with: SELECT VERSION();)  
+- Node.js 16.14.2 (check with: node -v)  
+
+## Setup Steps
+1. Download & unzip: Database (DB), Backend (BE), Frontend (FE).  
+2. Database: open MySQL console, copy & paste the SQL script from DB, keep the console open while running the app.  
+3. Backend: go to folder BE, run `npm install`, then run `node ./Aplicacion.js`.  
+4. Frontend: go to folder FE, run `npm install`, then run `npm start`.  
+5. Access the app at http://localhost:5500/ in your browser.  
+
+## Quick Checklist ✅
+- [ ] MySQL 8.3.0 installed & running  
+- [ ] Node.js 16.14.2 installed  
+- [ ] DB script loaded in MySQL console (left open)  
+- [ ] `npm install` executed in both BE & FE  
+- [ ] Backend started with `node ./Aplicacion.js`  
+- [ ] Frontend started with `npm start`  
+- [ ] App running at http://localhost:5500/  
+
+---
+
+## Main Technologies
+- **Full-Stack JavaScript** (Node.js + Frontend)  
+- **TensorFlow.js**  
+- **Yahoo Finance API**  
+- **Open Payments API (Interledger)**  
+- **TailwindCSS**  
+- **PostgreSQL/MySQL**  
+- **Cloud Deployment (AWS/GCP/Azure)**  
+
+---
+
+## Simple Architecture
+
+### What’s the problem?  
+Investing in stocks usually requires closed payment gateways, slow funding/settlement processes, and poor integration between analysis (AI) and order execution. This slows down users who want to trade quickly, at low cost, and from different wallets.  
+
+---
+
+### What technology will be used?  
+- **Full-stack JavaScript**  
+- **Frontend:** JavaScript + CSS  
+- **AI:** TensorFlow.js  
+- **Market data:** Yahoo Finance API (365-day history & real-time prices)  
+- **Payments:** Open Payments (Interledger API)  
+- **Backend:** Node.js  
+- **Database:** MySQL  
+
+---
+
+### What’s the solution?  
+A web platform where the user:  
+1. Creates an account and connects their Open Payments wallet.  
+2. Searches for a ticker; the system automatically loads 365 days of history.  
+3. TensorFlow.js generates a prediction and recommendation (buy/sell/hold).  
+4. The user enters the amount; real-time price is checked, and the order is executed, funded via Open Payments.  
+5. Their portfolio and performance are recorded and displayed.  
+
+---
+
+### What are the benefits?  
+- Payment interoperability (Open Payments): fast, low-fee funding/settlement.  
+- Informed decisions with AI (signals based on 365 days of data).  
+- Unified experience: analysis → recommendation → execution → portfolio, all in one place.  
+- Scalability and maintainability through modular JS architecture.  
+
+---
+
+### What is the simple architecture/stack?  
+- **Client (Web):** JS + CSS  
+  - Views: Login/Wallet, Search, Stock Detail, Order  
+- **Backend API (Node):**  
+  - `/auth`, `/wallet` (Open Payments), `/market` (Yahoo Finance), `/ai` (prediction), `/orders`, `/portfolio`  
+- **External Services:**  
+  - Yahoo Finance API (historical + real-time) — for now manually loaded  
+  - Open Payments API (payments/settlements)  
+- **Persistence:**  
+  - MySQL: users  
+- **AI:**  
+  - TensorFlow.js (server or client, depending on performance)  
+
+---
+
+### Which functions are essential?  
+- Authentication + Open Payments wallet connection  
+- TensorFlow.js prediction + recommendation  
+- Real-time price consultation  
+- Creation & execution of buy/sell order charged to Open Payments  
+
+---
+
+### Who will be responsible for building what?  
+
+**Project Leader (PO + Data/Backend):**  
+- Product definition and priorities  
+- TensorFlow.js (features, training/tuning, prediction endpoint)  
+- Backend Node (orchestration, business rules)  
+- Integrations: Yahoo Finance API and Open Payments API (payments, webhooks, ledger)  
+- Data model in MySQL and security consultancy (idempotency, signatures)  
+
+**Technical Collaborator (Frontend + Infra/DevOps):**  
+- Frontend JS + CSS (search, stock detail, order flow, portfolio)  
+- Integration with API (payment status, order status, notifications)  
+
+---
+
+### Architecture diagram
+
 ```mermaid
 graph TD
   A[Frontend JS + CSS] --> B[API Node.js]
-  B --> C[TensorFlow.js - IA]
+  B --> C[TensorFlow.js - AI]
   B --> D[Yahoo Finance API]
   B --> E[Open Payments API]
-  B --> F[Base de Datos - MySQL]
+  B --> F[Database - MySQL]
+
+
+
+
+
 
 
 
