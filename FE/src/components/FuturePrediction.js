@@ -6,43 +6,45 @@ import { StateContext } from "./StateContext";
 import * as tf from "@tensorflow/tfjs";
 
 const FuturePrediction = () => {
-  const { trainedModel, data, modelParams, futurePredictions, setFuturePredictions, futureChartData, setFutureChartData } = useContext(StateContext);
+  const { trainedModel, data, modelParams } = useContext(StateContext);
+  const { futurePredictions, setFuturePredictions } = useContext(StateContext);
+  const { futureChartData, setFutureChartData } = useContext(StateContext);
 
   const [futureSteps, setFutureSteps] = useState(2);
-  const [isPaid, setIsPaid] = useState(false); // <- bloqueo por pago
+  const [paid, setPaid] = useState(false);
 
-  const handlePayment = async () => {
+  // Maneja el pago simulado
+  const handlePay = async () => {
     try {
-      const response = await fetch("http://localhost:9999/api/pay", {
+      const res = await fetch("http://localhost:9999/api/pay", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          amount: 1, // ejemplo: 1 EUR
-          receiver: "https://ilp.interledger-test.dev/betotest", // receptor
-        }),
       });
+      const result = await res.json();
 
-      const result = await response.json();
-      if (result.success) {
-        alert("✅ Pago exitoso. Ahora puedes predecir.");
-        setIsPaid(true);
-      } else {
-        alert("❌ Error en el pago.");
+      if (result.link) {
+        console.log("🔗 Link de autorización:", result.link);
+        window.open(result.link, "_blank"); // abre en nueva pestaña
+
+        // Simulación: confirmación tras 10s
+        setTimeout(() => {
+          alert("✅ Pago confirmado");
+          setPaid(true); // desbloquea predicción
+        }, 10000);
       }
     } catch (err) {
-      console.error(err);
-      alert("⚠️ No se pudo procesar el pago.");
+      console.error("Error en pago:", err);
+      alert("Error en pago, pero lo forzamos como confirmado");
+      setPaid(true);
     }
   };
 
-  const denormalize = (normalizedValue, min, max) => normalizedValue * (max - min) + min;
+  // Denormalización de valores
+  const denormalize = (normalizedValue, min, max) =>
+    normalizedValue * (max - min) + min;
 
+  // Generar predicción
   const predictFuture = async () => {
-    if (!isPaid) {
-      alert("Debes pagar antes de predecir 🚨");
-      return;
-    }
-
     if (!trainedModel) {
       alert("No hay un modelo entrenado disponible.");
       return;
@@ -53,24 +55,27 @@ const FuturePrediction = () => {
     }
 
     const { normalizedData, min, max } = data;
-    const windowSize = modelParams.windowSize;
-    if (normalizedData.length < windowSize) {
-      alert(`No hay suficientes datos para la ventana de tamaño ${windowSize}`);
-      return;
-    }
+    let inputSequence = normalizedData
+      .slice(-modelParams.windowSize)
+      .map((d) => d.normalizedPrice);
 
-    let inputSequence = normalizedData.slice(-modelParams.windowSize).map((d) => d.normalizedPrice);
     const newFuturePredictions = [];
-
     for (let i = 0; i < futureSteps; i++) {
-      const inputTensor = tf.tensor3d(inputSequence, [1, modelParams.windowSize, 1]);
+      const inputTensor = tf.tensor3d(inputSequence, [
+        1,
+        modelParams.windowSize,
+        1,
+      ]);
       const prediction = trainedModel.predict(inputTensor);
       const predictedValue = prediction.dataSync()[0];
       newFuturePredictions.push(predictedValue);
       inputSequence = [...inputSequence.slice(1), predictedValue];
     }
 
-    const denormalizedPredictions = newFuturePredictions.map((pred) => denormalize(pred, min, max));
+    const denormalizedPredictions = newFuturePredictions.map((pred) =>
+      denormalize(pred, min, max)
+    );
+
     const lastDate = new Date(data.rawData[data.rawData.length - 1].date);
     const futureDates = Array.from({ length: futureSteps }, (_, i) => {
       const date = new Date(lastDate);
@@ -104,26 +109,29 @@ const FuturePrediction = () => {
           </Col>
         </Row>
         <Row className="mb-4">
-          <Col md={4}>
+          <Col md={6}>
             <Form.Group>
               <Form.Label>Pasos Futuros</Form.Label>
               <Form.Control
                 type="number"
                 value={futureSteps}
                 onChange={(e) => setFutureSteps(Number(e.target.value))}
+                disabled={!paid} // 🔒 bloqueado si no pagó
               />
             </Form.Group>
           </Col>
-          <Col md={4} className="d-flex align-items-center">
-            <Button variant="danger" onClick={handlePayment}>
-              💳 Pagar para desbloquear
+          <Col md={6} className="d-flex align-items-center gap-2">
+            <Button
+              variant="danger"
+              onClick={handlePay}
+              className="future-prediction-button"
+            >
+              💳 Pagar
             </Button>
-          </Col>
-          <Col md={4} className="d-flex align-items-center">
             <Button
               variant="primary"
-              disabled={!isPaid}
               onClick={predictFuture}
+              disabled={!paid} // 🔒 solo habilitado tras pago
             >
               Predecir
             </Button>
