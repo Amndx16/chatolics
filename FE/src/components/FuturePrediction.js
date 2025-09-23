@@ -1,35 +1,48 @@
-import React, { useState, useContext, useEffect } from "react";
+import React, { useState, useContext } from "react";
 import { Container, Row, Col, Button, Form } from "react-bootstrap";
 import { Line } from "react-chartjs-2";
-import {
-  Chart as ChartJS,
-  Title,
-  Tooltip,
-  Legend,
-  LineElement,
-  CategoryScale,
-  LinearScale,
-  PointElement,
-} from "chart.js";
 import Header from "./Header";
 import { StateContext } from "./StateContext";
 import * as tf from "@tensorflow/tfjs";
 
-// Registrar los componentes necesarios para Chart.js
-ChartJS.register(Title, Tooltip, Legend, LineElement, CategoryScale, LinearScale, PointElement);
-
 const FuturePrediction = () => {
-  const { trainedModel, data, modelParams } = useContext(StateContext);
-  const { futurePredictions, setFuturePredictions } = useContext(StateContext);
-  const { futureChartData, setFutureChartData } = useContext(StateContext);
+  const { trainedModel, data, modelParams, futurePredictions, setFuturePredictions, futureChartData, setFutureChartData } = useContext(StateContext);
 
-  const [futureSteps, setFutureSteps] = useState(2); // Pasos futuros
+  const [futureSteps, setFutureSteps] = useState(2);
+  const [isPaid, setIsPaid] = useState(false); // <- bloqueo por pago
 
-  const denormalize = (normalizedValue, min, max) => {
-    return normalizedValue * (max - min) + min;
+  const handlePayment = async () => {
+    try {
+      const response = await fetch("http://localhost:9999/api/pay", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amount: 1, // ejemplo: 1 EUR
+          receiver: "https://ilp.interledger-test.dev/betotest", // receptor
+        }),
+      });
+
+      const result = await response.json();
+      if (result.success) {
+        alert("✅ Pago exitoso. Ahora puedes predecir.");
+        setIsPaid(true);
+      } else {
+        alert("❌ Error en el pago.");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("⚠️ No se pudo procesar el pago.");
+    }
   };
 
+  const denormalize = (normalizedValue, min, max) => normalizedValue * (max - min) + min;
+
   const predictFuture = async () => {
+    if (!isPaid) {
+      alert("Debes pagar antes de predecir 🚨");
+      return;
+    }
+
     if (!trainedModel) {
       alert("No hay un modelo entrenado disponible.");
       return;
@@ -40,42 +53,31 @@ const FuturePrediction = () => {
     }
 
     const { normalizedData, min, max } = data;
-
     const windowSize = modelParams.windowSize;
     if (normalizedData.length < windowSize) {
       alert(`No hay suficientes datos para la ventana de tamaño ${windowSize}`);
       return;
     }
 
-    let inputSequence = normalizedData.slice(-modelParams.windowSize).map((d) => d.normalizedPrice); // Última ventana
-
-    console.log("Input sequence:", inputSequence);
-    console.log("Input sequence shape:", inputSequence.length);
-
-    // Renombré la variable local para evitar el conflicto
+    let inputSequence = normalizedData.slice(-modelParams.windowSize).map((d) => d.normalizedPrice);
     const newFuturePredictions = [];
+
     for (let i = 0; i < futureSteps; i++) {
       const inputTensor = tf.tensor3d(inputSequence, [1, modelParams.windowSize, 1]);
       const prediction = trainedModel.predict(inputTensor);
-      const predictedValue = prediction.dataSync()[0]; // Valor normalizado
+      const predictedValue = prediction.dataSync()[0];
       newFuturePredictions.push(predictedValue);
-
-      // Actualizar la secuencia de entrada
       inputSequence = [...inputSequence.slice(1), predictedValue];
     }
 
-    // Denormalizar las predicciones
     const denormalizedPredictions = newFuturePredictions.map((pred) => denormalize(pred, min, max));
-
-    // Generar fechas futuras
     const lastDate = new Date(data.rawData[data.rawData.length - 1].date);
     const futureDates = Array.from({ length: futureSteps }, (_, i) => {
       const date = new Date(lastDate);
-      date.setDate(date.getDate() + i + 1); // Incrementar días
+      date.setDate(date.getDate() + i + 1);
       return date.toISOString().split("T")[0];
     });
 
-    // Actualizar gráfica
     const chartDataLocal = {
       labels: futureDates,
       datasets: [
@@ -88,7 +90,6 @@ const FuturePrediction = () => {
       ],
     };
 
-    // Actualizar el estado global con las predicciones denormalizadas
     setFuturePredictions(denormalizedPredictions);
     setFutureChartData(chartDataLocal);
   };
@@ -103,7 +104,7 @@ const FuturePrediction = () => {
           </Col>
         </Row>
         <Row className="mb-4">
-          <Col md={6}>
+          <Col md={4}>
             <Form.Group>
               <Form.Label>Pasos Futuros</Form.Label>
               <Form.Control
@@ -113,8 +114,17 @@ const FuturePrediction = () => {
               />
             </Form.Group>
           </Col>
-          <Col md={6} className="d-flex align-items-center">
-            <Button variant="primary future-prediction-button" onClick={predictFuture}>
+          <Col md={4} className="d-flex align-items-center">
+            <Button variant="danger" onClick={handlePayment}>
+              💳 Pagar para desbloquear
+            </Button>
+          </Col>
+          <Col md={4} className="d-flex align-items-center">
+            <Button
+              variant="primary"
+              disabled={!isPaid}
+              onClick={predictFuture}
+            >
               Predecir
             </Button>
           </Col>
