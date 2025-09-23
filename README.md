@@ -94,7 +94,7 @@ Plataforma web donde el usuario:
 - **API Backend (Node):**  
   - `/auth`, `/wallet` (Open Payments), `/market` (Yahoo Finance), `/ai` (predicción), `/orders`, `/portfolio`  
 - **Servicios externos:**  
-  - Yahoo Finance API (histórico + tiempo real)  
+  - Yahoo Finance API (histórico + tiempo real)  -- por el momento se carga manualmente
   - Open Payments API (cobros/pagos)  
 - **Persistencia:**  
   - MySQL: usuarios  
